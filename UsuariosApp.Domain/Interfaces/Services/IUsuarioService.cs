@@ -11,5 +11,6 @@ namespace UsuariosApp.Domain.Interfaces.Services
     public interface IUsuarioService
     {
         CriarUsuarioResponse CriarUsuario(CriarUsuarioRequest request);
+        AutenticarUsuarioResponse AutenticarUsuario(AutenticarUsuarioRequest request);
     }
 }

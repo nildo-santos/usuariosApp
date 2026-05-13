@@ -26,6 +26,11 @@ namespace UsuariosApp.Domain.Services
             _perfilRepository = perfilRepository;
         }
 
+        public AutenticarUsuarioResponse AutenticarUsuario(AutenticarUsuarioRequest request)
+        {
+            throw new NotImplementedException();
+        }
+
         public CriarUsuarioResponse CriarUsuario(CriarUsuarioRequest request)
         {
             #region Capturando e validando os dados do usuário
