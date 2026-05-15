@@ -1,10 +1,16 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using UsuariosApp.Domain.Interfaces.Repositories;
+using UsuariosApp.Domain.Interfaces.Security;
 using UsuariosApp.Domain.Interfaces.Services;
 using UsuariosApp.Domain.Services;
 using UsuariosApp.Infra.Data.Contexts;
 using UsuariosApp.Infra.Data.Repositories;
+using UsuariosApp.Infra.Security.Services;
+using UsuariosApp.Infra.Security.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +31,32 @@ builder.Services.AddDbContext<DataContext>(options => options.UseSqlServer(conne
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IPerfilRepository, PerfilRepository>();
+
+//Injeção de dependencia para o JWT (autenticação)
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
+builder.Services.AddScoped<IJwtService, JwtService>();
+
+//Configuração para validar os TOKENS JWT
+var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>();
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.RequireHttpsMetadata = true;
+        options.SaveToken = true;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtSettings!.Emissor,
+            ValidateAudience = true,
+            ValidAudience = jwtSettings!.Destinatario,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey
+                (Encoding.UTF8.GetBytes(jwtSettings.ChaveAssinatura!))
+        };
+    });
+
 
 var app = builder.Build();
 

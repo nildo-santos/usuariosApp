@@ -6,6 +6,7 @@ using System.Text;
 using UsuariosApp.Domain.Dtos;
 using UsuariosApp.Domain.Entities;
 using UsuariosApp.Domain.Interfaces.Repositories;
+using UsuariosApp.Domain.Interfaces.Security;
 using UsuariosApp.Domain.Interfaces.Services;
 using UsuariosApp.Domain.Validations;
 
@@ -19,16 +20,13 @@ namespace UsuariosApp.Domain.Services
     {
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly IPerfilRepository _perfilRepository;
+        private readonly IJwtService _jwtService;
 
-        public UsuarioService(IUsuarioRepository usuarioRepository, IPerfilRepository perfilRepository)
+        public UsuarioService(IUsuarioRepository usuarioRepository, IPerfilRepository perfilRepository, IJwtService jwtService)
         {
             _usuarioRepository = usuarioRepository;
             _perfilRepository = perfilRepository;
-        }
-
-        public AutenticarUsuarioResponse AutenticarUsuario(AutenticarUsuarioRequest request)
-        {
-            throw new NotImplementedException();
+            _jwtService = jwtService;
         }
 
         public CriarUsuarioResponse CriarUsuario(CriarUsuarioRequest request)
@@ -96,6 +94,43 @@ namespace UsuariosApp.Domain.Services
                 );            
         }
 
+        public AutenticarUsuarioResponse AutenticarUsuario(AutenticarUsuarioRequest request)
+        {
+            //Buscar o usuário no banco de dados através do email.
+            var usuario = _usuarioRepository.ObterPorEmail(request.email);
+
+            //Verificar se o usuário não foi encontrado
+            if(usuario == null)
+            {
+                throw new ApplicationException("Acesso negado. Usuário não encontrado.");
+            }
+
+            //Comparando a senha do usuário
+            if(!usuario.Senha.Equals(CriptografarSenhaSha256(request.senha)))
+            {
+                throw new ApplicationException("Acesso negado. Credenciais inválidas.");
+            }
+
+            #region Gerar o token do usuário e a data de expiração
+
+            var token = _jwtService.GerarToken(usuario);
+            var expiracao = _jwtService.ObterDataExpiracao();
+
+            #endregion
+
+            //Retornar os dados do usuário
+            return new AutenticarUsuarioResponse(
+                     mensagem : "Usuário autenticado com sucesso.",
+                     usuarioId : usuario.Id,
+                     nome : usuario.Nome,
+                     email : usuario.Email,
+                     perfil : usuario.Perfil!.Nome,
+                     dataHoraAcesso : DateTime.Now,
+                     dataHoraExpiracao : expiracao,
+                     accessToken : token
+                );
+        }
+
         private string CriptografarSenhaSha256(string senha)
         {
             using SHA256 sha256 = SHA256.Create();
@@ -109,6 +144,6 @@ namespace UsuariosApp.Domain.Services
                 builder.Append(b.ToString("x2"));
 
             return builder.ToString();
-        }
+        }       
     }
 }

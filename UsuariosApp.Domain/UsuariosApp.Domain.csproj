@@ -9,6 +9,7 @@
   <ItemGroup>
     <Folder Include="Dtos/" />
     <Folder Include="Interfaces/Repositories/" />
+    <Folder Include="Interfaces/Security/" />
     <Folder Include="Interfaces/Services/" />
     <Folder Include="Interfaces\" />
     <Folder Include="Validations\" />

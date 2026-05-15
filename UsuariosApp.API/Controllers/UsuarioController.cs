@@ -45,9 +45,24 @@ namespace UsuariosApp.API.Controllers
         }
 
         [HttpPost("autenticar")]
-        public IActionResult Autenticar()
+        [ProducesResponseType(typeof(AutenticarUsuarioResponse), 200)]
+        [ProducesResponseType(typeof(string), 401)]
+        [ProducesResponseType(typeof(string), 500)]
+        public IActionResult Autenticar([FromBody] AutenticarUsuarioRequest request)
         {
-            return Ok();
+            try
+            {
+                var response = _usuarioService.AutenticarUsuario(request);
+                return StatusCode(200, response);
+            }
+            catch(ApplicationException e)
+            {
+                return StatusCode(401, e.Message);
+            }
+            catch (Exception e)
+            {
+                return StatusCode(500, e.Message);
+            }
         }
 
         [Authorize]
